@@ -309,6 +309,12 @@ public sealed class ServerOptions
     public string GuildFounding { get; set; } = "responders";
 
     /// <summary>
+    /// A host's shortcut, not original: field Bonus Time (WildAfkService) never runs out. The bank stays at the
+    /// OnHookFightTimeLimit cap while the seconds still count for the daily quests. Off by default.
+    /// </summary>
+    public bool UnlimitedBonusTime { get; set; }
+
+    /// <summary>
     /// Guild League registration's membership threshold. Unset: GuildSettingConfig GuildLeaguePeopleNum (40, read as the
     /// "Guild membership reaches ${1}" requirement, inferred). A small realm or a test can lower it.
     /// </summary>

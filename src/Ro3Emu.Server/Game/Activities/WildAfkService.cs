@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Google.Protobuf;
+using Microsoft.Extensions.Options;
 using Romsg;
 using Ro3Emu.Server.Accounts;
 using Ro3Emu.Server.Data;
@@ -34,6 +35,7 @@ public sealed partial class WildAfkService : IShardTicker
     private readonly World _world;
     private readonly GameLoop _loop;
     private readonly Persistence.WildAfkPersistence _lazySave;
+    private readonly bool _unlimited;
 
     /// <summary>Durable dataset and reset/accounting metadata; clock anchors and the UI power-saving flag are session-only.</summary>
     public sealed class State
@@ -75,8 +77,9 @@ public sealed partial class WildAfkService : IShardTicker
 
     public WildAfkService(GameData data, RoleStore roles, FunctionService functions, TaskService tasks, DailyActivityService daily,
         World world, GameLoop loop, SceneService scene, CombatService combat, RewardService rewards,
-        Persistence.WildAfkPersistence lazySave)
+        Persistence.WildAfkPersistence lazySave, IOptions<ServerOptions> options)
     {
+        this._unlimited = options.Value.UnlimitedBonusTime;
         this._lazySave = lazySave;
         this._data = data;
         this._roles = roles;
@@ -209,6 +212,7 @@ public sealed partial class WildAfkService : IShardTicker
         var questBytes = _roles.LoadTasks(s.Role.Id);
         var oldQuests = questBytes == null ? null : DBTaskInfo.Parser.ParseFrom(questBytes);
         if (!PendingDailyAward(state, oldDaily, oldQuests, oldRows)) Restore(state, now);
+        if (_unlimited) state.Info.HighMultiplierTimeSeconds = CapSeconds; // a bank emptied before the option was set
         state.Info.IsSuspended = state.Info.IsHighMagnification;
         state.AccountedAtMs = now;
         state.LastKillAtMs = 0; // Never charge disconnected time or reuse a previous role's activity.
@@ -461,6 +465,8 @@ public sealed partial class WildAfkService : IShardTicker
         state.RemainderMs += Math.Max(0, until - state.AccountedAtMs);
         long consumed = Math.Min(state.Info.HighMultiplierTimeSeconds, state.RemainderMs / 1000);
         state.Info.HighMultiplierTimeSeconds -= consumed;
+        // UnlimitedBonusTime (host option, not original): the seconds still count for quests and totals, the bank stays full.
+        if (_unlimited) state.Info.HighMultiplierTimeSeconds = CapSeconds;
         // Nothing beyond an exhausted allowance may carry into the next day's freshly restored bank.
         state.RemainderMs = state.Info.HighMultiplierTimeSeconds > 0 ? state.RemainderMs % 1000 : 0;
         state.Info.SumHighMultiplierTime += consumed;
