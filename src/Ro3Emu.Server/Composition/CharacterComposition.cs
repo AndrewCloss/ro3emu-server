@@ -167,6 +167,7 @@ internal static class CharacterComposition
         var careerSpecial = app.Services.GetRequiredService<CareerSpecialService>();
         var seasonTalent = app.Services.GetRequiredService<SeasonTalentService>();
         var wardrobe = app.Services.GetRequiredService<WardrobeService>();
+        var wildAfk = app.Services.GetRequiredService<WildAfkService>();
 
         gm.Register("fieldexp", "[set <minLevel> <maxLevel> <percent> [...] | clear | reset] (in memory, until the next start)", async (s, a) =>
         {
@@ -177,6 +178,8 @@ internal static class CharacterComposition
             else if (a.Length != 0) throw new ArgumentException("set | clear | reset");
             await GmCommands.ReplyAsync(s, "Field EXP rates: " + FieldExpRates.Describe(rewards.FieldExpRules));
         });
+        gm.Register("afktime", "[minutes] (your Bonus Time; no number fills it to the cap. Test aid)", async (s, a) =>
+            await GmCommands.ReplyAsync(s, await wildAfk.GmSetTimeAsync(s, a.Length == 0 ? null : GmCommands.I(a[0]))));
         gm.Register("season", "[playbook]", async (s, a) =>
             await GmCommands.ReplyAsync(s, a.Length == 0 ? seasons.Describe() : seasons.OpenContent.Enabled
                 ? "OpenContent keeps playbook 101 (the only playbook with its own content); switching would hide content"

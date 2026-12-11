@@ -60,3 +60,7 @@ entry and in place) sends it after the 30401 as a 30404 `DungeonEventInvokeClien
 seconds (`PetFloorConfig._iTimeLimit` after the start). The 32802 result stops it with `SetCountDown(0)`
 **(inferred)**: in the tower `_refreshAutoPathCache` skips the walk back, leaving auto battle paused, while that
 timestamp lies in the future, and the client never clears it itself.
+
+**Test aid (not original):** a GM sets their own Bonus Time with `!afktime <minutes>`, or fills it to the
+`OnHookFightTimeLimit` cap (180 min) with `!afktime`. The running interval is settled first, the bank is saved at once
+and 5035 is sent again. Ordinary players still refill only at the 05:00 reset.
